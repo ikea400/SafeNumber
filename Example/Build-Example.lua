@@ -15,11 +15,6 @@ project "Example"
 	  "../SafeNumber/Source"
    }
 
-   links
-   {
-      "SafeNumber"
-   }
-
    targetdir ("../Binaries/" .. OutputDir .. "/%{prj.name}")
    objdir ("../Binaries/Intermediates/" .. OutputDir .. "/%{prj.name}")
 
