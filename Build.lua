@@ -15,3 +15,4 @@ group "SafeNumber"
 group ""
 
 include "Example/Build-Example.lua"
+include "Test/Build-Test.lua"

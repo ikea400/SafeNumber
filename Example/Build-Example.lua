@@ -11,7 +11,7 @@ project "Example"
    {
       "Source",
 
-	  -- Include Core
+	  -- Include SafeNumber
 	  "../SafeNumber/Source"
    }
 
