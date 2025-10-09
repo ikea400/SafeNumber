@@ -24,7 +24,14 @@ using SafeUInt = Ikea400::SafeNumber<unsigned int, false>;
 int main() {
     SafeInt a = 100;
     SafeInt b = 50;
+
     auto c = a + b;   // OK
+    auto d = a * b;   // Checked for overflow
+    auto e = a - b;   // Checked for underflow
+    auto f = a / b;   // Checked for division by zero
+
+    a += b;           // Safe compound addition
+    a *= b;           // Safe compound multiplication
 
     try {
         SafeUInt x = -5; // Throws SafeNumberUnallowedNegative
@@ -32,3 +39,4 @@ int main() {
         std::cerr << e.what() << '\n';
     }
 }
+
