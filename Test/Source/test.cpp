@@ -4,21 +4,21 @@
 using namespace Ikea400;
 
 TEST(SafeNumberTest, NegativeConstructorAllowed) {
-    using SafeIntAllowNeg = SafeNumber<int, true>;
+    using SafeIntAllowNeg = SafeNumber<int>;
     ASSERT_NO_THROW({
         SafeIntAllowNeg num(-5);
 	});
 }
 
 TEST(SafeNumberTest, NegativeConstructorDisallowed) {
-    using SafeIntDisallowNeg = SafeNumber<int, false>;
+    using SafeIntDisallowNeg = SafeNumber<int, 0>;
     EXPECT_THROW({
         SafeIntDisallowNeg num(-5);
         }, SafeNumberUnallowedNegative);
 }
 
 TEST(SafeNumberTest, Assign) {
-    using SafeInt = SafeNumber<int, false>;
+    using SafeInt = SafeNumber<int, 0>;
     SafeInt num1(10);
     SafeInt num2(20);
     num1 = num2;
@@ -70,7 +70,7 @@ TEST(SafeNumberTest, AdditionPositiveOverflow) {
 }
 
 TEST(SafeNumberTest, AdditionNegativeOverflow) {
-	using SafeInt = SafeNumber<int, true>;
+	using SafeInt = SafeNumber<int>;
     SafeInt a(std::numeric_limits<int>::min());
     SafeInt b(-1);
 

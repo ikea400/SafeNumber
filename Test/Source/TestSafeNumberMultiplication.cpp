@@ -3,8 +3,8 @@
 
 using namespace Ikea400;
 
-using SafeInt = SafeNumber<int, true>;
-using SafeIntPositive = SafeNumber<int, false>;
+using SafeInt = SafeNumber<int>;
+using SafeIntPositive = SafeNumber<int, 0>;
 
 // --------------------------------------------------
 // 1. Basic Multiplication Cases

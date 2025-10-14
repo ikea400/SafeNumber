@@ -6,17 +6,17 @@
 #include <limits>
 
 #include <iostream>
-		
+
 namespace Ikea400
 {
 	class SafeNumberException : public std::runtime_error {
-		public:
+	public:
 		using _Mybase = std::runtime_error;
 		explicit SafeNumberException(const std::string& _Message) : _Mybase(_Message.c_str()) {}
 		explicit SafeNumberException(const char* _Message) : _Mybase(_Message) {}
 	};
 
-	class SafeNumberUnallowedNegative : SafeNumberException {
+	class SafeNumberUnallowedNegative : public SafeNumberException {
 	public:
 		using _Mybase = SafeNumberException;
 
@@ -26,14 +26,14 @@ namespace Ikea400
 	};
 
 	class SafeNumberOverflow : public SafeNumberException {
-		public:
+	public:
 		using _Mybase = SafeNumberException;
 		explicit SafeNumberOverflow(const std::string& _Message) : _Mybase(_Message.c_str()) {}
 		explicit SafeNumberOverflow(const char* _Message) : _Mybase(_Message) {}
 	};
 
 	class SafeNumberDivideByZero : public SafeNumberException {
-		public:
+	public:
 		using _Mybase = SafeNumberException;
 		explicit SafeNumberDivideByZero(const std::string& _Message) : _Mybase(_Message.c_str()) {}
 		explicit SafeNumberDivideByZero(const char* _Message) : _Mybase(_Message) {}
@@ -42,20 +42,21 @@ namespace Ikea400
 	template<typename T>
 	concept NumberType = std::is_integral_v<T>;
 
-	template<NumberType T, bool ALLOW_NEGATIVE = true>
+	template<NumberType T, T MIN = std::numeric_limits<T>::min(), T MAX = std::numeric_limits<T>::max()>
 	class SafeNumber
 	{
 	public:
 		inline SafeNumber() = default;
 		inline SafeNumber(T value) : m_Value(value) {
-			if constexpr (!ALLOW_NEGATIVE) {
-				if (value < 0) {
-					throw SafeNumberUnallowedNegative(std::format("Negative value not allowed value:{}", value));
-				}
+			if (value < MIN) {
+				throw SafeNumberUnallowedNegative(std::format("Value below MIN: {}", value));
+			}
+			if (value > MAX) {
+				throw SafeNumberOverflow(std::format("Value above MAX: {}", value));
 			}
 		}
 
-		template<NumberType U>
+        template<NumberType U>
 		inline SafeNumber(U value) : m_Value(static_cast<T>(value)) {
 			if constexpr (static_cast<size_t>(std::numeric_limits<T>::max()) < static_cast<size_t>(std::numeric_limits<U>::max())) {
 				if (value > static_cast<U>(std::numeric_limits<T>::max())) {
@@ -68,10 +69,12 @@ namespace Ikea400
 				}
 			}
 
-			if constexpr (!ALLOW_NEGATIVE) {
-				if (static_cast<T>(value) < 0) {
-					throw SafeNumberUnallowedNegative("Negative value not allowed");
-				}
+			if (static_cast<T>(value) < MIN) {
+				throw SafeNumberUnallowedNegative("Value below MIN");
+			}
+
+			if (static_cast<T>(value) > MAX) {
+				throw SafeNumberUnallowedNegative("Value above MAX");
 			}
 		}
 
@@ -82,12 +85,12 @@ namespace Ikea400
 		inline SafeNumber operator*(const SafeNumber& other) const;
 		inline SafeNumber operator/(const SafeNumber& other) const;
 		inline SafeNumber operator-() const {
-			if constexpr (!ALLOW_NEGATIVE) {
-				if (m_Value != 0) {
-					throw SafeNumberUnallowedNegative("Negation results in negative value");
-				}
+			if (m_Value == 0) return SafeNumber(0);
+			T neg = -m_Value;
+			if (neg < MIN || neg > MAX) {
+				throw SafeNumberUnallowedNegative("Negation out of bounds");
 			}
-			return SafeNumber(-m_Value);
+			return SafeNumber(neg);
 		}
 
 		template<NumberType U> inline SafeNumber operator+(U other) const { return *this + SafeNumber(other); }
@@ -114,7 +117,7 @@ namespace Ikea400
 			*this = *this * other;
 			return *this;
 		}
-		
+
 		inline SafeNumber& operator/=(const SafeNumber& other)
 		{
 			*this = *this / other;
@@ -129,99 +132,96 @@ namespace Ikea400
 			return m_Value;
 		}
 	private:
-
-	private:
 		T m_Value = {};
-
 	};
 
-	template<NumberType T, bool N>
-	inline SafeNumber<T, N> SafeNumber<T, N>::operator+(const SafeNumber<T, N>& other) const
+	template<NumberType T, T MIN, T MAX>
+	inline SafeNumber<T, MIN, MAX> SafeNumber<T, MIN, MAX>::operator+(const SafeNumber<T, MIN, MAX>& other) const
 	{
-		if ((m_Value > 0 && other.m_Value > 0 && m_Value > std::numeric_limits<T>::max() - other.m_Value) ||
-			(m_Value < 0 && other.m_Value < 0 && m_Value < std::numeric_limits<T>::min() - other.m_Value)) {
+		if ((m_Value > 0 && other.m_Value > 0 && m_Value > MAX - other.m_Value) ||
+			(m_Value < 0 && other.m_Value < 0 && m_Value < MIN - other.m_Value)) {
 			throw SafeNumberOverflow("Addition overflow");
 		}
-
-		return SafeNumber(m_Value + other.m_Value);
+		T result = m_Value + other.m_Value;
+		if (result < MIN || result > MAX) {
+			throw SafeNumberOverflow("Addition out of bounds");
+		}
+		return SafeNumber(result);
 	}
 
-	template<NumberType T, bool ALLOW_NEGATIVE>
-	inline SafeNumber<T, ALLOW_NEGATIVE> SafeNumber<T, ALLOW_NEGATIVE>::operator-(const SafeNumber<T, ALLOW_NEGATIVE>& other) const
+	template<NumberType T, T MIN, T MAX>
+	inline SafeNumber<T, MIN, MAX> SafeNumber<T, MIN, MAX>::operator-(const SafeNumber<T, MIN, MAX>& other) const
 	{
-		// Compute subtraction safely: a - b == a + (-b)
 		if constexpr (std::is_signed_v<T>) {
-			// Positive overflow: large positive minus large negative
 			if (m_Value > 0 && other.m_Value < 0 &&
-				m_Value > std::numeric_limits<T>::max() + other.m_Value)
+				m_Value > MAX + other.m_Value)
 			{
 				throw SafeNumberOverflow("Subtraction overflow");
 			}
-			// Negative overflow: large negative minus large positive
 			if (m_Value < 0 && other.m_Value > 0 &&
-				m_Value < std::numeric_limits<T>::min() + other.m_Value)
+				m_Value < MIN + other.m_Value)
 			{
 				throw SafeNumberOverflow("Subtraction overflow");
 			}
 		}
 		else {
-			// Unsigned underflow
 			if (m_Value < other.m_Value) {
 				throw SafeNumberOverflow("Unsigned subtraction underflow");
 			}
 		}
-
-		return SafeNumber(m_Value - other.m_Value);
+		T result = m_Value - other.m_Value;
+		if (result < MIN || result > MAX) {
+			throw SafeNumberOverflow("Subtraction out of bounds");
+		}
+		return SafeNumber(result);
 	}
 
-
-	template<NumberType T, bool N>
-	inline SafeNumber<T, N> SafeNumber<T, N>::operator*(const SafeNumber<T, N>& other) const
+	template<NumberType T, T MIN, T MAX>
+	inline SafeNumber<T, MIN, MAX> SafeNumber<T, MIN, MAX>::operator*(const SafeNumber<T, MIN, MAX>& other) const
 	{
-		// Handle trivial zero case early to avoid unnecessary checks
 		if (m_Value == 0 || other.m_Value == 0)
 			return SafeNumber(0);
 
-		// Check overflow
 		if constexpr (std::is_signed_v<T>) {
-			// Positive overflow check
 			if (m_Value > 0) {
-				if (other.m_Value > 0 && m_Value > std::numeric_limits<T>::max() / other.m_Value)
+				if (other.m_Value > 0 && m_Value > MAX / other.m_Value)
 					throw SafeNumberOverflow("Multiplication overflow");
-				if (other.m_Value < 0 && other.m_Value < std::numeric_limits<T>::min() / m_Value)
+				if (other.m_Value < 0 && other.m_Value < MIN / m_Value)
 					throw SafeNumberOverflow("Multiplication overflow");
 			}
-			else { // m_Value < 0
-				if (other.m_Value > 0 && m_Value < std::numeric_limits<T>::min() / other.m_Value)
+			else {
+				if (other.m_Value > 0 && m_Value < MIN / other.m_Value)
 					throw SafeNumberOverflow("Multiplication overflow");
-				if (other.m_Value < 0 && m_Value < std::numeric_limits<T>::max() / other.m_Value)
+				if (other.m_Value < 0 && m_Value < MAX / other.m_Value)
 					throw SafeNumberOverflow("Multiplication overflow");
 			}
 		}
 		else {
-			// Unsigned type overflow check
-			if (other.m_Value != 0 && m_Value > std::numeric_limits<T>::max() / other.m_Value)
+			if (other.m_Value != 0 && m_Value > MAX / other.m_Value)
 				throw SafeNumberOverflow("Multiplication overflow");
 		}
-
-		return SafeNumber(m_Value * other.m_Value);
+		T result = m_Value * other.m_Value;
+		if (result < MIN || result > MAX) {
+			throw SafeNumberOverflow("Multiplication out of bounds");
+		}
+		return SafeNumber(result);
 	}
 
-	template<NumberType T, bool ALLOW_NEGATIVE>
-	inline SafeNumber<T, ALLOW_NEGATIVE> SafeNumber<T, ALLOW_NEGATIVE>::operator/(const SafeNumber<T, ALLOW_NEGATIVE>& other) const
+	template<NumberType T, T MIN, T MAX>
+	inline SafeNumber<T, MIN, MAX> SafeNumber<T, MIN, MAX>::operator/(const SafeNumber<T, MIN, MAX>& other) const
 	{
-	    if (other.m_Value == 0) {
-	        throw SafeNumberOverflow("Division by zero");
-	    }
-
-	    if constexpr (std::is_signed_v<T>) {
-	        // Check for signed division overflow: INT_MIN / -1
-	        if (m_Value == std::numeric_limits<T>::min() && other.m_Value == -1) {
-	            throw SafeNumberOverflow("Division overflow");
-	        }
-	    }
-
-	    return SafeNumber(m_Value / other.m_Value);
+		if (other.m_Value == 0) {
+			throw SafeNumberOverflow("Division by zero");
+		}
+		if constexpr (std::is_signed_v<T>) {
+			if (m_Value == MIN && other.m_Value == -1) {
+				throw SafeNumberOverflow("Division overflow");
+			}
+		}
+		T result = m_Value / other.m_Value;
+		if (result < MIN || result > MAX) {
+			throw SafeNumberOverflow("Division out of bounds");
+		}
+		return SafeNumber(result);
 	}
 } // namespace Ikea400
-

@@ -52,11 +52,11 @@ TEST(SafeNumberOperatorMinus, Unsigned_Underflow)
 
 TEST(SafeNumberOperatorMinus, NoNegativeAllowed_Throws)
 {
-    SafeNumber<uint32_t, false> a(10);
-    SafeNumber<uint32_t, false> b(5);
+    SafeNumber<uint32_t, 0> a(10);
+    SafeNumber<uint32_t, 0> b(5);
     EXPECT_EQ(*(a - b), 5);
 
-    SafeNumber<uint32_t, false> c(5);
-    SafeNumber<uint32_t, false> d(10);
+    SafeNumber<uint32_t, 0> c(5);
+    SafeNumber<uint32_t, 0> d(10);
     EXPECT_THROW(c - d, SafeNumberOverflow);
 }

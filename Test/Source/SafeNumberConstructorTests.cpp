@@ -18,12 +18,12 @@ TEST(SafeNumberConstructor, ConstructFromSmallerSignedToLargerUnsigned) {
 }
 
 TEST(SafeNumberConstructor, ConstructFromNegativeSignedToSignedWithAllowNegativeTrue) {
-    SafeNumber<int32_t, true> sn(-123);
+    SafeNumber<int32_t> sn(-123);
     EXPECT_EQ(sn.Get(), -123);
 }
 
 TEST(SafeNumberConstructor, ConstructFromNegativeSignedToSignedWithAllowNegativeFalse) {
-    EXPECT_THROW((SafeNumber<int32_t, false>(-123)), SafeNumberUnallowedNegative);
+    EXPECT_THROW((SafeNumber<int32_t, 0>(-123)), SafeNumberUnallowedNegative);
 }
 
 TEST(SafeNumberConstructor, ConstructFromSignedToSigned_Overflow) {
