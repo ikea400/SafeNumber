@@ -18,8 +18,8 @@ A C++20 header-only library that provides a **safe numeric wrapper** to prevent 
 ```cpp
 #include "SafeNumber.h"
 
-using SafeInt = Ikea400::SafeNumber<int, true>;
-using SafeUInt = Ikea400::SafeNumber<unsigned int, false>;
+using SafeInt = Ikea400::SafeNumber<int>;
+using SafeUInt = Ikea400::SafeNumber<unsigned int, 0, 1000'000'000>;
 
 int main() {
     SafeInt a = 100;
@@ -39,4 +39,5 @@ int main() {
         std::cerr << e.what() << '\n';
     }
 }
+
 
